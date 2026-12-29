@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+
 import 'package:http/http.dart' as http;
 
 class MizanApiService {
@@ -23,13 +24,12 @@ class MizanApiService {
   }
 
   Map<String, String> _headers() => {
-        'Accept': 'application/json',
-        'Content-Type': 'application/json',
-        if (_token != null && _token!.isNotEmpty)
-          'Authorization': 'Bearer $_token',
-      };
+    'Accept': 'application/json',
+    'Content-Type': 'application/json',
+    if (_token != null && _token!.isNotEmpty) 'Authorization': 'Bearer $_token',
+  };
 
-  Future> login(String email, String password) async {
+  Future<Map<String, dynamic>> login(String email, String password) async {
     final res = await http
         .post(
           Uri.parse('$baseUrl/login.php'),
@@ -56,7 +56,7 @@ class MizanApiService {
     }
   }
 
-  Future> me() async {
+  Future<Map<String, dynamic>> me() async {
     final res = await http
         .get(Uri.parse('$baseUrl/me.php'), headers: _headers())
         .timeout(timeout);
@@ -70,9 +70,8 @@ class MizanApiService {
   }
 
   Future<List<dynamic>> fetchEquipment({String query = ''}) async {
-    final uri = Uri.parse('$baseUrl/equipment.php').replace(
-      queryParameters: query.isNotEmpty ? {'q': query} : null,
-    );
+    final uri = Uri.parse('$baseUrl/equipment.php')
+        .replace(queryParameters: query.isNotEmpty ? {'q': query} : null);
     return _getList(uri, 'alat');
   }
 
@@ -100,11 +99,10 @@ class MizanApiService {
         'quotation',
       );
 
-  Future<List<dynamic>> fetchNda({int limit = 20, int offset = 0}) =>
-      _getList(
-        Uri.parse('$baseUrl/nda.php?limit=$limit&offset=$offset'),
-        'NDA',
-      );
+  Future<List<dynamic>> fetchNda({int limit = 20, int offset = 0}) => _getList(
+    Uri.parse('$baseUrl/nda.php?limit=$limit&offset=$offset'),
+    'NDA',
+  );
 
   Future<List<dynamic>> _getList(Uri uri, String label) async {
     final res = await http.get(uri, headers: _headers()).timeout(timeout);
@@ -112,16 +110,15 @@ class MizanApiService {
     if (res.statusCode == 200 && body['ok'] == true && body['data'] is List) {
       return body['data'] as List<dynamic>;
     }
-    throw Exception(body['message'] ?? 'Gagal memuat $label (${res.statusCode})');
+    throw Exception(
+      body['message'] ?? 'Gagal memuat $label (${res.statusCode})',
+    );
   }
 
   Map<String, dynamic> _decodeMap(String raw, {required int statusCode}) {
     final trimmed = raw.trim();
     if (trimmed.isEmpty) {
-      return {
-        'ok': false,
-        'message': 'Respons kosong (HTTP $statusCode)',
-      };
+      return {'ok': false, 'message': 'Respons kosong (HTTP $statusCode)'};
     }
     try {
       final decoded = jsonDecode(trimmed);
@@ -138,17 +135,15 @@ class MizanApiService {
           ? '${singleLine.substring(0, 180)}...'
           : singleLine;
       final lower = trimmed.toLowerCase();
-      final looksLikeChallenge = trimmed.contains('__test=') ||
+      final looksLikeChallenge =
+          trimmed.contains('__test=') ||
           lower.contains('aes.js') ||
           lower.contains('slowaes') ||
           lower.contains('<html');
       final reason = looksLikeChallenge
           ? 'kemungkinan challenge/HTML hosting'
           : 'bukan JSON valid';
-      return {
-        'ok': false,
-        'message': 'HTTP $statusCode ($reason): $preview',
-      };
+      return {'ok': false, 'message': 'HTTP $statusCode ($reason): $preview'};
     }
   }
 }
